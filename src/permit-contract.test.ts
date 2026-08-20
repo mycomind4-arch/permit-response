@@ -32,9 +32,18 @@ describe("Permit Response contract", () => {
     });
     expect(canDraftResponse(base)).toBe(false);
     base.requirements[0].status = "evidence_found";
+    expect(canDraftResponse(base)).toBe(false);
     base.requirements[0].evidenceIds.push("e1");
     expect(canDraftResponse(base)).toBe(true);
     expect(canValidateResponse(base)).toBe(true);
+  });
+
+  it("blocks supported-looking requirements with missing evidence provenance", () => {
+    const base = extractPermitRequirements({
+      documents: [{ id: "n", type: "correction_notice", text: "Provide a revised plan." }],
+    });
+    base.requirements[0].status = "response_ready";
+    expect(canDraftResponse(base)).toBe(false);
   });
 
   it("requires authoritative sources when the domain marks them as necessary", () => {
@@ -44,6 +53,20 @@ describe("Permit Response contract", () => {
     base.requirements[0].status = "needs_authoritative_source";
     expect(canDraftResponse(base)).toBe(false);
     expect(canValidateResponse(base)).toBe(false);
+  });
+
+  it("requires non-empty authority provenance before validation", () => {
+    const base = extractPermitRequirements({
+      documents: [{ id: "n", type: "correction_notice", text: "Confirm applicable setback requirement." }],
+    });
+    base.requirements[0].status = "response_ready";
+    base.requirements[0].evidenceIds.push("e1");
+    expect(canDraftResponse(base)).toBe(true);
+    expect(canValidateResponse(base)).toBe(true);
+    base.requirements[0].authoritativeSources.push("   ");
+    expect(canValidateResponse(base)).toBe(false);
+    base.requirements[0].authoritativeSources[0] = "county-code-2026";
+    expect(canValidateResponse(base)).toBe(true);
   });
 
   it("rejects unsupported approval and code-compliance claims", () => {
