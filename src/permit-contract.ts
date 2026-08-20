@@ -85,15 +85,19 @@ export function extractPermitRequirements(input: PermitCaseInput): PermitCase {
 }
 
 export function canDraftResponse(caseData: PermitCase): boolean {
-  return caseData.requirements.length > 0 && caseData.requirements.every((r) =>
-    r.status === "evidence_found" || r.status === "response_ready" || r.status === "excluded",
-  );
+  return caseData.requirements.length > 0 && caseData.requirements.every((requirement) => {
+    if (requirement.status === "excluded") return true;
+    if (requirement.status !== "evidence_found" && requirement.status !== "response_ready") return false;
+    return requirement.evidenceIds.some((id) => id.trim().length > 0);
+  });
 }
 
 export function canValidateResponse(caseData: PermitCase): boolean {
-  return canDraftResponse(caseData) && caseData.requirements.every((r) =>
-    r.status !== "needs_authoritative_source",
-  );
+  return canDraftResponse(caseData) && caseData.requirements.every((requirement) => {
+    if (requirement.status === "needs_authoritative_source") return false;
+    if (requirement.status === "excluded") return true;
+    return requirement.authoritativeSources.every((source) => source.trim().length > 0);
+  });
 }
 
 export function assertNoUnsupportedApprovalClaims(text: string): void {
